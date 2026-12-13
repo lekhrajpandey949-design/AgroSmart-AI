@@ -1,22 +1,25 @@
+import numpy as np
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import accuracy_score, f1_score
-from preprocess import get_splits
+from sklearn.svm import SVC
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.model_selection import StratifiedKFold, cross_val_score
+from preprocess import load_data
 
-X_train, X_test, y_train, y_test = get_splits()
+X, y = load_data()
 
 models = {
     "Decision Tree": DecisionTreeClassifier(random_state=42),
     "Random Forest": RandomForestClassifier(
         n_estimators=200, random_state=42, n_jobs=-1
     ),
+    "SVM (scaled)": make_pipeline(StandardScaler(), SVC()),
 }
 
-print(f"{'Model':<16}{'Train acc':>10}{'Test acc':>10}{'Macro F1':>10}")
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+
+print(f"{'Model':<16}{'Mean acc':>10}{'Std':>8}")
 for name, model in models.items():
-    model.fit(X_train, y_train)
-    train_acc = accuracy_score(y_train, model.predict(X_train))
-    y_pred = model.predict(X_test)
-    test_acc = accuracy_score(y_test, y_pred)
-    macro_f1 = f1_score(y_test, y_pred, average="macro")
-    print(f"{name:<16}{train_acc:>10.4f}{test_acc:>10.4f}{macro_f1:>10.4f}")
+    scores = cross_val_score(model, X, y, cv=cv, scoring="accuracy")
+    print(f"{name:<16}{scores.mean():>10.4f}{scores.std():>8.4f}")
