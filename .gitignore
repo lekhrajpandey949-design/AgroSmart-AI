@@ -8,3 +8,4 @@ node_modules/
 ml-service/models/*.pkl
 ml-service/models/*.joblib
 
+kaggle.json
